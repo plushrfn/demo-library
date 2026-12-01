@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Библиотека — demo-сервис PDV</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-badge" aria-hidden="true">📚</span><div><strong>Городская Библиотека</strong><span class="brand-sub">Demo-сервис</span></div></div>
+      <div class="topbar-actions">
+        {{if .LoggedIn}}
+          {{if eq .ConsentStatus "revoked"}}<span class="pill pill-danger">Согласие отозвано</span>
+          {{else if eq .ConsentStatus "active"}}<span class="pill pill-ok">Подключено</span>
+          {{else}}<span class="pill pill-warn">Статус недоступен</span>{{end}}
+          <form method="post" action="/logout"><button class="btn btn-ghost" type="submit">Отключить локально</button></form>
+        {{else}}<span class="pill pill-muted">Не подключено</span>{{end}}
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    {{if .Message}}<div class="alert alert-warn" role="status">{{.Message}}</div>{{end}}
+    <div id="selection-error" class="alert alert-error hidden" role="alert"></div>
+    <section class="card">
+      <h1>Читательский билет через Personal Data Vault</h1>
+      {{if .LoggedIn}}
+        <p class="muted">Сервис получает только те данные, на которые вы дали согласие в Vault.</p>
+        <div class="actions-row"><a class="btn btn-secondary" href="/">Обновить данные и статус</a></div>
+      {{else}}
+        <p class="muted">Выберите поля, которые сервис «Библиотека» запросит у вашего хранилища PDV. После подтверждения согласия данные загрузятся автоматически.</p>
+        <form id="connect-form" method="get" action="/login">
+          <input type="hidden" name="selection" value="1">
+          <fieldset class="scope-fieldset"><legend>Поля для запроса</legend>
+            <div class="scopes-grid">{{range .Options}}
+              <label class="scope-item"><input type="checkbox" name="scope" value="{{.Key}}" checked> <span><strong>{{.Label}}</strong></span></label>
+            {{end}}</div>
+          </fieldset>
+          <div class="actions-row"><button class="btn btn-primary" type="submit">Подключить Personal Data Vault</button></div>
+        </form>
+      {{end}}
+    </section>
+
+    <div class="grid-two">
+      <section class="card">
+        <h2>Статус согласия</h2>
+        {{if .LoggedIn}}
+          {{if .ConsentStatus}}
+            <div class="kv-list">
+              <div class="kv-row"><span class="kv-key">Статус</span><span class="kv-val">{{if eq .ConsentStatus "active"}}Активно{{else if eq .ConsentStatus "revoked"}}Отозвано{{else}}{{.ConsentStatus}}{{end}}</span></div>
+              {{if eq .ConsentStatus "active"}}<div class="kv-row"><span class="kv-key">Тип доступа</span><span class="kv-val">{{if eq .ConsentAccessType "sync"}}Синхронизация{{else}}Только чтение{{end}}</span></div>{{end}}
+              <div class="kv-row"><span class="kv-key">Разрешённые поля</span><span class="kv-val">{{range .Scopes}}{{fieldLabel .}} {{else}}Нет{{end}}</span></div>
+            </div>
+          {{else}}<p class="empty-state">Не удалось получить статус согласия.</p>{{end}}
+        {{else}}<p class="empty-state">Подключите PDV, чтобы увидеть статус согласия и выданные права.</p>{{end}}
+      </section>
+      <section class="card">
+        <h2>Данные читателя</h2>
+        {{if .Fields}}<div class="kv-list">{{range .Fields}}
+          <div class="kv-row"><span class="kv-key">{{.Label}}</span><span class="kv-val">{{.Value}} <span class="caption muted">· версия {{.Version}}</span></span></div>
+        {{end}}</div>{{else}}<p class="empty-state">Данные ещё не загружены.</p>{{end}}
+      </section>
+    </div>
+  </main>
+</body>
+</html>
