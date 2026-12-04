@@ -64,6 +64,13 @@
         {{end}}</div>{{else}}<p class="empty-state">Данные ещё не загружены.</p>{{end}}
       </section>
     </div>
+    {{if eq .ConsentStatus "active"}}{{if .Fields}}
+    <section class="card"><h2>Читательский билет</h2>
+      <form data-pdv-form>{{range .Fields}}
+        <label>{{.Label}} <input id="pdv-{{.Key}}" name="{{.Key}}" data-suggested="{{.Value}}"></label>
+      {{end}}</form>
+    </section>
+    {{end}}{{end}}
   </main>
 </body>
 </html>
