@@ -69,7 +69,9 @@
     <section class="card"><h2>Читательский билет</h2>
       <form data-pdv-form>{{range .Fields}}
         <label>{{.Label}} <input id="pdv-{{.Key}}" name="{{.Key}}" data-suggested="{{.Value}}"></label>
-      {{end}}</form>
+      {{end}}
+      <div class="actions-row"><button class="btn btn-primary" type="submit">Оформить билет</button></div>
+    </form>
     </section>
     {{end}}{{end}}
   </main>
