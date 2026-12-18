@@ -59,6 +59,7 @@ func envOr(name, fallback string) string {
 // Имена cookie demo-сервиса.
 const (
 	cookieToken    = "library_token"
+	cookieCursor   = "library_sync_cursor"
 	cookieState    = "library_state"
 	cookieVerifier = "library_verifier"
 )
@@ -111,6 +112,12 @@ type pdvField struct {
 
 type dataResponse struct {
 	Fields []pdvField `json:"fields"`
+}
+
+type syncResponse struct {
+	Since   string     `json:"since"`
+	Changes []pdvField `json:"changes"`
+	Deleted []string   `json:"deleted"`
 }
 
 type consentResponse struct {
@@ -190,6 +197,7 @@ type pageData struct {
 	Fields            []pdvField
 	Message           string
 	Options           []scopeOption
+	SyncSummary       string
 }
 
 type scopeOption struct{ Key, Label string }
@@ -215,7 +223,13 @@ func (a *app) home(w http.ResponseWriter, r *http.Request) {
 	}
 	token := cookieValue(r, cookieToken)
 	if token == "" {
+		if cookieValue(r, cookieCursor) != "" {
+			clearCookie(w, cookieCursor)
+		}
 		data.Message = "Войдите через Vault, чтобы сервис получил ваши данные."
+		if r.URL.Query().Get("connection") == "cancelled" {
+			data.Message = "Подключение отменено. Вы можете подключить Vault позже."
+		}
 		renderPage(w, data)
 		return
 	}
@@ -233,6 +247,7 @@ func (a *app) home(w http.ResponseWriter, r *http.Request) {
 		}
 	} else if status == http.StatusUnauthorized {
 		clearCookie(w, cookieToken)
+		clearCookie(w, cookieCursor)
 		data.LoggedIn = false
 		data.Message = "Сессия истекла. Подключите Vault снова."
 		renderPage(w, data)
@@ -241,16 +256,58 @@ func (a *app) home(w http.ResponseWriter, r *http.Request) {
 		data.Message = fmt.Sprintf("Статус согласия недоступен (HTTP %d).", status)
 	}
 
-	var fields dataResponse
-	if status, err := a.apiGet("/services/data", token, &fields); err != nil {
-		data.Message += " Не удалось получить данные."
-	} else if status == http.StatusForbidden {
-		data.Message += " Получение данных запрещено (согласие отозвано или поле не разрешено)."
-	} else if status == http.StatusOK {
-		data.Fields = fields.Fields
+	if consent.Status == "active" && consent.AccessType == "sync" {
+		a.sync(w, r, token, &data)
+	} else {
+		clearCookie(w, cookieCursor)
+		if consent.Status == "active" && consent.AccessType == "read" {
+			a.readFields(token, &data)
+		}
 	}
 
 	renderPage(w, data)
+}
+
+func (a *app) readFields(token string, data *pageData) bool {
+	var fields dataResponse
+	status, err := a.apiGet("/services/data", token, &fields)
+	if err != nil || status != http.StatusOK {
+		data.Message = "Не удалось получить данные. Проверьте согласие в Vault."
+		return false
+	}
+	data.Fields = fields.Fields
+	return true
+}
+
+func (a *app) sync(w http.ResponseWriter, r *http.Request, token string, data *pageData) {
+	cursor := cookieValue(r, cookieCursor)
+	path := "/services/sync"
+	if cursor != "" {
+		path += "?since=" + url.QueryEscape(cursor)
+	}
+	var delta syncResponse
+	status, err := a.apiGet(path, token, &delta)
+	if err != nil || status != http.StatusOK || delta.Since == "" {
+		if status == http.StatusBadRequest || status == http.StatusForbidden || status == http.StatusUnauthorized {
+			clearCookie(w, cookieCursor)
+		}
+		data.Message = "Синхронизация не выполнена. Проверьте согласие и повторите попытку."
+		return
+	}
+	if cursor == "" {
+		data.Fields = delta.Changes
+		data.SyncSummary = "Данные синхронизированы с Vault."
+	} else {
+		// В cookie хранится только курсор. Для полной карточки нужны и неизменённые поля.
+		if !a.readFields(token, data) {
+			return
+		}
+		data.SyncSummary = "Изменений нет."
+		if len(delta.Changes)+len(delta.Deleted) > 0 {
+			data.SyncSummary = fmt.Sprintf("Обновлено полей — %d, удалено — %d.", len(delta.Changes), len(delta.Deleted))
+		}
+	}
+	http.SetCookie(w, &http.Cookie{Name: cookieCursor, Value: delta.Since, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: r.TLS != nil})
 }
 
 // login начинает OAuth: PKCE + state в cookie и редирект на экран согласия.
@@ -305,7 +362,13 @@ func (a *app) callback(w http.ResponseWriter, r *http.Request) {
 	}
 	code := r.URL.Query().Get("code")
 	if code == "" {
-		http.Error(w, "authorization failed: "+r.URL.Query().Get("error"), http.StatusBadRequest)
+		if r.URL.Query().Get("error") == "access_denied" {
+			clearCookie(w, cookieState)
+			clearCookie(w, cookieVerifier)
+			http.Redirect(w, r, "/?connection=cancelled", http.StatusSeeOther)
+			return
+		}
+		http.Error(w, "authorization failed", http.StatusBadRequest)
 		return
 	}
 
@@ -344,12 +407,14 @@ func (a *app) callback(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{Name: cookieToken, Value: tokens.AccessToken, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode, MaxAge: maxAge})
 	clearCookie(w, cookieState)
 	clearCookie(w, cookieVerifier)
+	clearCookie(w, cookieCursor)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 // logout удаляет токен.
 func (a *app) logout(w http.ResponseWriter, r *http.Request) {
 	clearCookie(w, cookieToken)
+	clearCookie(w, cookieCursor)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 

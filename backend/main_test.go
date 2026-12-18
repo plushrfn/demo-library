@@ -33,6 +33,61 @@ func TestFrontendTemplateMatchesEmbeddedPage(t *testing.T) {
 	}
 }
 
+func TestLibrarySyncCursorAndRevocation(t *testing.T) {
+	const cursor = "2026-12-18T10:00:00+07:00"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/services/consent":
+			if r.Header.Get("Authorization") == "Bearer revoked" {
+				_, _ = w.Write([]byte(`{"status":"revoked","access_type":"sync"}`))
+				return
+			}
+			_, _ = w.Write([]byte(`{"status":"active","access_type":"sync"}`))
+		case "/services/sync":
+			switch r.URL.Query().Get("since") {
+			case "":
+				_, _ = w.Write([]byte(`{"since":"` + cursor + `","changes":[{"key":"email","value":"first@example.test"}]}`))
+			case cursor:
+				_, _ = w.Write([]byte(`{"since":"2026-12-18T04:00:00Z","deleted":["email"]}`))
+			default:
+				t.Error("unexpected sync cursor")
+			}
+		case "/services/data":
+			_, _ = w.Write([]byte(`{"fields":[{"key":"full_name","value":"Reader"}]}`))
+		default:
+			t.Error("unexpected endpoint")
+		}
+	}))
+	defer server.Close()
+	a := &app{cfg: config{VaultURL: server.URL}, client: server.Client()}
+	visit := func(token, since string) (string, string) {
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		req.AddCookie(&http.Cookie{Name: cookieToken, Value: token})
+		req.AddCookie(&http.Cookie{Name: cookieCursor, Value: since})
+		rec := httptest.NewRecorder()
+		a.home(rec, req)
+		for _, c := range rec.Result().Cookies() {
+			if c.Name == cookieCursor && c.HttpOnly {
+				return rec.Body.String(), c.Value
+			}
+		}
+		t.Fatal("missing cursor cookie")
+		return "", ""
+	}
+	body, first := visit("active", "")
+	if first != cursor || !strings.Contains(body, "first@example.test") {
+		t.Fatal("missing initial snapshot")
+	}
+	body, next := visit("active", first)
+	if next != "2026-12-18T04:00:00Z" || !strings.Contains(body, "удалено — 1") || !strings.Contains(body, "Reader") {
+		t.Fatal("delta or unchanged fields missing")
+	}
+	body, last := visit("revoked", next)
+	if last != "" || strings.Contains(body, "Reader") || strings.Contains(body, "first@example.test") {
+		t.Fatal("revocation must clear the cursor and hide fields")
+	}
+}
+
 func TestLoginRequestsSelectedAllowedFields(t *testing.T) {
 	a := &app{cfg: config{PublicVaultURL: "http://localhost:3000/api", ClientID: "library", RedirectURI: "http://localhost:8091/callback", Scopes: []string{"full_name", "email", "birth_date"}}}
 	for _, tc := range []struct {
