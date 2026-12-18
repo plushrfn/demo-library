@@ -29,7 +29,8 @@
       <h1>Читательский билет через Personal Data Vault</h1>
       {{if .LoggedIn}}
         <p class="muted">Сервис получает только те данные, на которые вы дали согласие в Vault.</p>
-        <div class="actions-row"><a class="btn btn-secondary" href="/">Обновить данные и статус</a></div>
+        {{if .SyncSummary}}<p role="status">{{.SyncSummary}}</p>{{end}}
+        <div class="actions-row"><a class="btn btn-secondary" href="/">{{if and (eq .ConsentStatus "active") (eq .ConsentAccessType "sync")}}Синхронизировать данные{{else}}Обновить данные и статус{{end}}</a></div>
       {{else}}
         <p class="muted">Выберите поля, которые сервис «Библиотека» запросит у вашего хранилища PDV. После подтверждения согласия данные загрузятся автоматически.</p>
         <form id="connect-form" method="get" action="/login">
