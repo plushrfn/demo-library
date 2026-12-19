@@ -26,3 +26,39 @@ if (connectForm && selectionError) {
     selectionError.textContent = '';
   });
 }
+
+const storageKey = 'library:choice';
+const summary = document.getElementById('choice');
+if (summary) {
+  try {
+    const saved = sessionStorage.getItem(storageKey);
+    if (saved) {
+      summary.querySelector('strong').textContent = saved;
+      summary.hidden = false;
+    }
+  } catch { /* Storage is optional in private browsing. */ }
+}
+
+const search = document.getElementById('search');
+if (search) {
+  const books = [...document.querySelectorAll('.book')];
+  const normalize = text => text.toLowerCase().replaceAll('ё', 'е').trim();
+  search.addEventListener('input', () => {
+    const query = normalize(search.value);
+    for (const book of books) {
+      const title = book.querySelector('h2').textContent;
+      const author = book.querySelector('p').textContent;
+      book.hidden = !normalize(title + ' ' + author).includes(query);
+    }
+    document.getElementById('empty').hidden = books.some(book => !book.hidden);
+  });
+}
+
+for (const link of document.querySelectorAll('[data-choice]')) {
+  link.addEventListener('click', () => {
+    const choice = 'Книга «' + link.dataset.choice + '»';
+    try {
+      sessionStorage.setItem(storageKey, choice);
+    } catch { /* Allow navigation when storage is disabled. */ }
+  });
+}

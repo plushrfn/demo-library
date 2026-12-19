@@ -10,7 +10,12 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand"><span class="brand-badge" aria-hidden="true">📚</span><div><strong>Городская Библиотека</strong><span class="brand-sub">Demo-сервис</span></div></div>
+      <a class="brand" href="/overview"><span class="brand-badge" aria-hidden="true">📚</span><div><strong>Городская Библиотека</strong><span class="brand-sub">Демо-сервис</span></div></a>
+      <nav>
+        <a href="/overview" {{if .Overview}}aria-current="page"{{end}}>Каталог</a>
+        <a href="/connect" {{if not .Overview}}aria-current="page"{{end}}>Читательский билет</a>
+      </nav>
+      {{if not .Overview}}
       <div class="topbar-actions">
         {{if .LoggedIn}}
           {{if eq .ConsentStatus "revoked"}}<span class="pill pill-danger">Согласие отозвано</span>
@@ -19,10 +24,71 @@
           <form method="post" action="/logout"><button class="btn btn-ghost" type="submit">Отключить локально</button></form>
         {{else}}<span class="pill pill-muted">Не подключено</span>{{end}}
       </div>
+      {{end}}
     </div>
   </header>
 
   <main class="container">
+    {{if .Overview}}
+    <section class="intro">
+      <div>
+        <h1>Городская библиотека</h1>
+        <p>Выберите книгу из каталога и оформите читательский билет через Personal Data Vault.</p>
+        <a class="btn" href="/connect">Оформить билет</a>
+      </div>
+      <svg viewBox="0 0 280 200" width="280" height="200" aria-hidden="true"><g transform="translate(24 22)">
+<path fill="#f3b84e" d="M12 95h210v54H12a27 27 0 0 1 0-54"/>
+<path fill="#fff3cf" d="M222 105H32a17 17 0 0 0 0 34h190q-10-17 0-34"/>
+<path fill="#91d8ba" d="M45 48h166a24 24 0 0 1 0 48H45z"/>
+<path fill="#fffae9" d="M45 56h143a16 16 0 0 1 0 32H45q10-16 0-32"/>
+<path fill="#e68765" d="M149 72h20v48l-10-9-10 9z"/>
+<g transform="rotate(-9 30 48)"><rect x="16" y="6" width="180" height="42" rx="8" fill="#ffdf96"/>
+<path stroke="#b96039" stroke-width="4" d="M36 6v42m9-42v42m123-42v42"/></g></g></svg>
+    </section>
+    <label class="search">Поиск по каталогу
+        <input type="search" placeholder="Название или автор" id="search">
+      </label>
+      <p role="status" id="empty" hidden>Ничего не найдено. Попробуйте другое название или фамилию автора.</p>
+      <div class="books">
+        <article class="card book">
+          <div class="cover" style="--cover:#914128" aria-hidden="true">01</div>
+          <div><small>Повесть</small><h2>Метель</h2><p>Александр Пушкин</p>
+            <a href="/connect" data-choice="Метель">Выбрать книгу</a>
+          </div>
+        </article>
+        <article class="card book">
+          <div class="cover" style="--cover:#244c60" aria-hidden="true">02</div>
+          <div><small>Повесть</small><h2>Белые ночи</h2><p>Фёдор Достоевский</p>
+            <a href="/connect" data-choice="Белые ночи">Выбрать книгу</a>
+          </div>
+        </article>
+        <article class="card book">
+          <div class="cover" style="--cover:#365549" aria-hidden="true">03</div>
+          <div><small>Пьеса</small><h2>Вишнёвый сад</h2><p>Антон Чехов</p>
+            <a href="/connect" data-choice="Вишнёвый сад">Выбрать книгу</a>
+          </div>
+        </article>
+        <article class="card book">
+          <div class="cover" style="--cover:#665034" aria-hidden="true">04</div>
+          <div><small>Повесть</small><h2>Ася</h2><p>Иван Тургенев</p>
+            <a href="/connect" data-choice="Ася">Выбрать книгу</a>
+          </div>
+        </article>
+        <article class="card book">
+          <div class="cover" style="--cover:#3e485f" aria-hidden="true">05</div>
+          <div><small>Поэма</small><h2>Мцыри</h2><p>Михаил Лермонтов</p>
+            <a href="/connect" data-choice="Мцыри">Выбрать книгу</a>
+          </div>
+        </article>
+        <article class="card book">
+          <div class="cover" style="--cover:#793749" aria-hidden="true">06</div>
+          <div><small>Рассказ</small><h2>После бала</h2><p>Лев Толстой</p>
+            <a href="/connect" data-choice="После бала">Выбрать книгу</a>
+          </div>
+        </article>
+      </div>
+    {{else}}
+    <div id="choice" class="summary" hidden><strong></strong><a href="/overview">Изменить выбор</a></div>
     {{if .Message}}<div class="alert alert-warn" role="status">{{.Message}}</div>{{end}}
     <div id="selection-error" class="alert alert-error hidden" role="alert"></div>
     <section class="card">
@@ -30,7 +96,7 @@
       {{if .LoggedIn}}
         <p class="muted">Сервис получает только те данные, на которые вы дали согласие в Vault.</p>
         {{if .SyncSummary}}<p role="status">{{.SyncSummary}}</p>{{end}}
-        <div class="actions-row"><a class="btn btn-secondary" href="/">{{if and (eq .ConsentStatus "active") (eq .ConsentAccessType "sync")}}Синхронизировать данные{{else}}Обновить данные и статус{{end}}</a></div>
+        <div class="actions-row"><a class="btn btn-secondary" href="/connect">{{if and (eq .ConsentStatus "active") (eq .ConsentAccessType "sync")}}Синхронизировать данные{{else}}Обновить данные и статус{{end}}</a></div>
       {{else}}
         <p class="muted">Выберите поля, которые сервис «Библиотека» запросит у вашего хранилища PDV. После подтверждения согласия данные загрузятся автоматически.</p>
         <form id="connect-form" method="get" action="/login">
@@ -75,6 +141,7 @@
     </form>
     </section>
     {{end}}{{end}}
+    {{end}}
   </main>
 </body>
 </html>
