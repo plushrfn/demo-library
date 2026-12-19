@@ -102,13 +102,20 @@ func authorizeURL(cfg config, challenge, state string) string {
 }
 
 // JSON-формы ответов Vault (BE-014).
+type nameParts struct {
+	FirstName  string `json:"first_name"`
+	LastName   string `json:"last_name"`
+	MiddleName string `json:"middle_name"`
+}
+
 type pdvField struct {
-	Key       string    `json:"key"`
-	Label     string    `json:"label"`
-	Value     string    `json:"value"`
-	Custom    bool      `json:"custom"`
-	Version   int64     `json:"version"`
-	UpdatedAt time.Time `json:"updated_at"`
+	NameParts *nameParts `json:"name_parts,omitempty"`
+	Key       string     `json:"key"`
+	Label     string     `json:"label"`
+	Value     string     `json:"value"`
+	Custom    bool       `json:"custom"`
+	Version   int64      `json:"version"`
+	UpdatedAt time.Time  `json:"updated_at"`
 }
 
 type dataResponse struct {
@@ -286,9 +293,14 @@ func (a *app) home(w http.ResponseWriter, r *http.Request) {
 		data.ConsentAccessType = consent.AccessType
 		data.Scopes = consent.Scopes
 		if consent.Status == "revoked" {
-			data.Message = "Согласие отозвано: сервис больше не получает ваши данные."
+			clearCookie(w, r, cookieToken)
+			clearCookie(w, r, cookieCursor)
+			data.LoggedIn = false
+			data.Message = "Согласие отозвано. Сервис больше не получает ваши данные."
+			renderPage(w, data)
+			return
 		}
-	} else if status == http.StatusUnauthorized {
+	} else if status == http.StatusUnauthorized || status == http.StatusNotFound {
 		clearCookie(w, r, cookieToken)
 		clearCookie(w, r, cookieCursor)
 		data.LoggedIn = false
@@ -298,14 +310,19 @@ func (a *app) home(w http.ResponseWriter, r *http.Request) {
 	} else {
 		data.Message = fmt.Sprintf("Статус согласия недоступен (HTTP %d).", status)
 	}
+	if data.ConsentStatus != "active" || (data.ConsentAccessType != "read" && data.ConsentAccessType != "sync") {
+		if data.Message == "" {
+			data.Message = "Не удалось проверить статус согласия."
+		}
+		renderPage(w, data)
+		return
+	}
 
-	if consent.Status == "active" && consent.AccessType == "sync" {
+	if data.ConsentAccessType == "sync" {
 		a.sync(w, r, token, &data)
 	} else {
 		clearCookie(w, r, cookieCursor)
-		if consent.Status == "active" && consent.AccessType == "read" {
-			a.readFields(token, &data)
-		}
+		a.readFields(token, &data)
 	}
 
 	renderPage(w, data)
@@ -456,6 +473,8 @@ func (a *app) callback(w http.ResponseWriter, r *http.Request) {
 
 // logout удаляет токен.
 func (a *app) logout(w http.ResponseWriter, r *http.Request) {
+	clearCookie(w, r, cookieVerifier)
+	clearCookie(w, r, cookieState)
 	clearCookie(w, r, cookieToken)
 	clearCookie(w, r, cookieCursor)
 	http.Redirect(w, r, "/", http.StatusSeeOther)

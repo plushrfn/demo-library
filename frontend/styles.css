@@ -355,3 +355,5 @@ label { display: block; font-weight: 600; }
   .book h2 { font-size: 19px; }
   .book a { font-size: 14px; }
 }
+
+.name-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr)); gap: 0 16px; }
