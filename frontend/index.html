@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Библиотека — demo-сервис PDV</title>
+  <meta name="description" content="Найдите книгу по названию или автору и оформите читательский билет через Personal Data Vault.">
+  <title>Библиотека | Демо-сервис PDV</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="/overview"><span class="brand-badge" aria-hidden="true">📚</span><div><strong>Городская Библиотека</strong><span class="brand-sub">Демо-сервис</span></div></a>
+      <a class="brand" href="/overview"><span class="brand-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14"/></svg></span><div><strong>Городская Библиотека</strong><span class="brand-sub">Демо-сервис</span></div></a>
       <nav>
         <a href="/overview" {{if .Overview}}aria-current="page"{{end}}>Каталог</a>
         <a href="/connect" {{if not .Overview}}aria-current="page"{{end}}>Читательский билет</a>
@@ -37,13 +38,13 @@
         <a class="btn" href="/connect">Оформить билет</a>
       </div>
       <svg viewBox="0 0 280 200" width="280" height="200" aria-hidden="true"><g transform="translate(24 22)">
-<path fill="#f3b84e" d="M12 95h210v54H12a27 27 0 0 1 0-54"/>
-<path fill="#fff3cf" d="M222 105H32a17 17 0 0 0 0 34h190q-10-17 0-34"/>
-<path fill="#91d8ba" d="M45 48h166a24 24 0 0 1 0 48H45z"/>
-<path fill="#fffae9" d="M45 56h143a16 16 0 0 1 0 32H45q10-16 0-32"/>
-<path fill="#e68765" d="M149 72h20v48l-10-9-10 9z"/>
-<g transform="rotate(-9 30 48)"><rect x="16" y="6" width="180" height="42" rx="8" fill="#ffdf96"/>
-<path stroke="#b96039" stroke-width="4" d="M36 6v42m9-42v42m123-42v42"/></g></g></svg>
+<path fill="var(--art-1)" d="M12 95h210v54H12a27 27 0 0 1 0-54"/>
+<path fill="var(--art-2)" d="M222 105H32a17 17 0 0 0 0 34h190q-10-17 0-34"/>
+<path fill="var(--art-3)" d="M45 48h166a24 24 0 0 1 0 48H45z"/>
+<path fill="var(--art-4)" d="M45 56h143a16 16 0 0 1 0 32H45q10-16 0-32"/>
+<path fill="var(--art-5)" d="M149 72h20v48l-10-9-10 9z"/>
+<g transform="rotate(-9 30 48)"><rect x="16" y="6" width="180" height="42" rx="8" fill="var(--art-6)"/>
+<path stroke="var(--art-7)" stroke-width="4" d="M36 6v42m9-42v42m123-42v42"/></g></g></svg>
     </section>
     <label class="search">Поиск по каталогу
         <input type="search" placeholder="Название или автор" id="search">
@@ -51,39 +52,39 @@
       <p role="status" id="empty" hidden>Ничего не найдено. Попробуйте другое название или фамилию автора.</p>
       <div class="books">
         <article class="card book">
-          <div class="cover" style="--cover:#914128" aria-hidden="true">01</div>
+          <div class="cover edition-1" aria-hidden="true"><span>Пушкин</span><strong>Метель</strong></div>
           <div><small>Повесть</small><h2>Метель</h2><p>Александр Пушкин</p>
-            <a href="/connect" data-choice="Метель">Выбрать книгу</a>
+            <a href="/connect" data-choice="Метель" aria-label="Выбрать книгу «Метель»">Выбрать книгу</a>
           </div>
         </article>
         <article class="card book">
-          <div class="cover" style="--cover:#244c60" aria-hidden="true">02</div>
+          <div class="cover edition-2" aria-hidden="true"><span>Достоевский</span><strong>Белые ночи</strong></div>
           <div><small>Повесть</small><h2>Белые ночи</h2><p>Фёдор Достоевский</p>
-            <a href="/connect" data-choice="Белые ночи">Выбрать книгу</a>
+            <a href="/connect" data-choice="Белые ночи" aria-label="Выбрать книгу «Белые ночи»">Выбрать книгу</a>
           </div>
         </article>
         <article class="card book">
-          <div class="cover" style="--cover:#365549" aria-hidden="true">03</div>
+          <div class="cover edition-3" aria-hidden="true"><span>Чехов</span><strong>Вишнёвый сад</strong></div>
           <div><small>Пьеса</small><h2>Вишнёвый сад</h2><p>Антон Чехов</p>
-            <a href="/connect" data-choice="Вишнёвый сад">Выбрать книгу</a>
+            <a href="/connect" data-choice="Вишнёвый сад" aria-label="Выбрать книгу «Вишнёвый сад»">Выбрать книгу</a>
           </div>
         </article>
         <article class="card book">
-          <div class="cover" style="--cover:#665034" aria-hidden="true">04</div>
+          <div class="cover edition-4" aria-hidden="true"><span>Тургенев</span><strong>Ася</strong></div>
           <div><small>Повесть</small><h2>Ася</h2><p>Иван Тургенев</p>
-            <a href="/connect" data-choice="Ася">Выбрать книгу</a>
+            <a href="/connect" data-choice="Ася" aria-label="Выбрать книгу «Ася»">Выбрать книгу</a>
           </div>
         </article>
         <article class="card book">
-          <div class="cover" style="--cover:#3e485f" aria-hidden="true">05</div>
+          <div class="cover edition-5" aria-hidden="true"><span>Лермонтов</span><strong>Мцыри</strong></div>
           <div><small>Поэма</small><h2>Мцыри</h2><p>Михаил Лермонтов</p>
-            <a href="/connect" data-choice="Мцыри">Выбрать книгу</a>
+            <a href="/connect" data-choice="Мцыри" aria-label="Выбрать книгу «Мцыри»">Выбрать книгу</a>
           </div>
         </article>
         <article class="card book">
-          <div class="cover" style="--cover:#793749" aria-hidden="true">06</div>
+          <div class="cover edition-6" aria-hidden="true"><span>Толстой</span><strong>После бала</strong></div>
           <div><small>Рассказ</small><h2>После бала</h2><p>Лев Толстой</p>
-            <a href="/connect" data-choice="После бала">Выбрать книгу</a>
+            <a href="/connect" data-choice="После бала" aria-label="Выбрать книгу «После бала»">Выбрать книгу</a>
           </div>
         </article>
       </div>
@@ -127,7 +128,7 @@
       <section class="card">
         <h2>Данные читателя</h2>
         {{if .Fields}}<div class="kv-list">{{range .Fields}}
-          <div class="kv-row"><span class="kv-key">{{.Label}}</span><span class="kv-val">{{.Value}} <span class="caption muted">· версия {{.Version}}</span></span></div>
+          <div class="kv-row"><span class="kv-key">{{.Label}}</span><span class="kv-val">{{.Value}} <span class="caption muted">версия {{.Version}}</span></span></div>
         {{end}}</div>{{else}}<p class="empty-state">Данные ещё не загружены.</p>{{end}}
       </section>
     </div>
